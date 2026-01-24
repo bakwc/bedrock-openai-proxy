@@ -2,6 +2,7 @@
 name = "bedrock-proxy"
 version = "0.0.1"
 description = "OpenAI API proxy for AWS Bedrock"
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.10"
