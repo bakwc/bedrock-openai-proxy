@@ -49,3 +49,11 @@ ngrok http 8000
    - Add your `api_model_id` to Cursor model list
 
 9. Start using
+
+## Token Refresh
+
+If your AWS session expires, refresh credentials:
+```bash
+aws sso login
+aws configure export-credentials | curl -X POST -H "Content-Type: application/json" -d @- https://YOUR_NGROK_URL.app/v1/credentials?api_key=YOUR_API_KEY
+```
