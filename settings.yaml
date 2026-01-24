@@ -1,0 +1,20 @@
+# Bedrock OpenAI Proxy Configuration
+# Uncomment and modify the settings you need
+
+# Server host address
+#host: "0.0.0.0"
+
+# Server port
+#port: 8000
+
+# AWS Bedrock inference profile ARN
+#bedrock_model_id: "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123def456"
+
+# Model ID exposed via OpenAI API (what clients will use) - set any name you want
+# WARNING: Do not use opus / sonnect in names.
+# GOOD: my-corporate-model, op-4.5, thinking_model, model123, gpt-4, etc.
+# BAD: opus-4-5, sonnet3.7, etc.
+#api_model_id: "my-corporate-model"
+
+# API key for authentication - set any key you want
+#api_key: "sk-proj-xxxxxxxxxxxxxxxxxxxx"
