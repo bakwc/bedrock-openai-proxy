@@ -39,6 +39,9 @@ def validate_settings(s: dict[str, Any]) -> None:
         if pattern in api_model_id:
             raise ValueError(f"api_model_id cannot contain '{pattern}'")
 
+    if 'region' not in s or s['region'] is None:
+        s['region'] = 'us-east-1' # default to us-east-1
+
 
 settings: dict[str, Any] = {}
 
@@ -116,10 +119,47 @@ class ChatCompletionChunk(BaseModel):
     choices: list[dict[str, Any]]
 
 
+class AwsCredentials(BaseModel):
+    Version: int
+    AccessKeyId: str
+    SecretAccessKey: str
+    SessionToken: str | None = None
+    Expiration: str
+
+
 app = FastAPI()
 
-bedrock_client = boto3.client("bedrock-runtime", region_name="us-east-1")
-bedrock_management_client = boto3.client("bedrock", region_name="us-east-1")
+bedrock_client: boto3.client = None
+bedrock_management_client: boto3.client = None
+
+
+def init_bedrock_clients():
+    global bedrock_client, bedrock_management_client
+    bedrock_client = boto3.client("bedrock-runtime", region_name=settings["region"])
+    bedrock_management_client = boto3.client("bedrock", region_name=settings["region"])
+
+
+@app.post("/v1/credentials")
+async def update_credentials(credentials: AwsCredentials, api_key: str):
+    if api_key != settings["api_key"]:
+        raise HTTPException(status_code=401, detail="Invalid API key")
+    
+    global bedrock_client, bedrock_management_client
+    
+    session_kwargs = {
+        "aws_access_key_id": credentials.AccessKeyId,
+        "aws_secret_access_key": credentials.SecretAccessKey,
+        "region_name": settings["region"],
+    }
+    if credentials.SessionToken:
+        session_kwargs["aws_session_token"] = credentials.SessionToken
+    
+    session = boto3.Session(**session_kwargs)
+    bedrock_client = session.client("bedrock-runtime")
+    bedrock_management_client = session.client("bedrock")
+    
+    logger.info(f"Updated AWS credentials, AccessKeyId={credentials.AccessKeyId[:8]}...")
+    return {"status": "ok"}
 
 
 def convert_openai_content_to_bedrock(content: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -586,8 +626,10 @@ def main():
 
     if args.command == "run":
         validate_settings(settings)
+        init_bedrock_clients()
         run_server(settings["host"], settings["port"])
     elif args.command == "list":
+        init_bedrock_clients()
         print_models()
 
 
