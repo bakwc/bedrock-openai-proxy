@@ -26,12 +26,24 @@ First column is the model ID you need.
 
 5. Copy `settings.yaml` and fill required fields:
 ```yaml
-bedrock_model_id: "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123"
-api_model_id: "my-model"
 api_key: "my-secret-key"
+host: "0.0.0.0"
+port: 8000
+
+targets:
+  - api_model_id: "my-bedrock-model"
+    proxy_type: bedrock
+    bedrock_model_id: "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123"
+    region: "us-east-1"
+  
+  - api_model_id: "gpt-4-proxy"
+    proxy_type: openai
+    openai_api_key: "sk-..."
+    openai_model_id: "gpt-4"
+    openai_base_url: "https://api.openai.com/v1"
 ```
 
-`api_model_id` and `api_key` you should set yourself whatever you like, just avoid using anthropic names as it confuses Cursor and it switches to Anthropic API instead of OpenAI.
+Set `api_key` to any secret you want (for authentication). Each target gets its own `api_model_id` - avoid using anthropic names as it confuses Cursor. You can configure multiple targets with different backends (bedrock or openai-compatible APIs).
 
 6. Run proxy:
 ```bash
