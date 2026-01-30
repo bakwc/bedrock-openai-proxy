@@ -1,23 +1,35 @@
 # Bedrock OpenAI Proxy Configuration
 # Uncomment and modify the settings you need
 
+# API key for authentication - set any key you want
+#api_key: "sk-proj-xxxxxxxxxxxxxxxxxxxx"
+
 # Server host address
 #host: "0.0.0.0"
 
 # Server port
 #port: 8000
 
-# AWS Bedrock inference profile ARN
-#bedrock_model_id: "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123def456"
-
-# Model ID exposed via OpenAI API (what clients will use) - set any name you want
-# WARNING: Do not use opus / sonnect in names.
-# GOOD: my-corporate-model, op-4.5, thinking_model, model123, gpt-4, etc.
-# BAD: opus-4-5, sonnet3.7, etc.
-#api_model_id: "my-corporate-model"
-
-# API key for authentication - set any key you want
-#api_key: "sk-proj-xxxxxxxxxxxxxxxxxxxx"
-
-# AWS region
-#region: "us-east-1"
+# Target configurations - you can have multiple targets with different backends
+#targets:
+#  # Bedrock target example
+#  - api_model_id: "my-corporate-model"
+#    proxy_type: bedrock
+#    bedrock_model_id: "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123def456"
+#    region: "us-east-1"
+#
+#  # OpenAI-compatible API target example
+#  - api_model_id: "gpt-4-proxy"
+#    proxy_type: openai
+#    openai_api_key: "sk-..."
+#    openai_model_id: "gpt-4"
+#    openai_base_url: "https://api.openai.com/v1"
+#
+# NOTES:
+# - api_model_id: Model ID exposed via OpenAI API (what clients will use) - set any name you want
+# - WARNING: Do not use opus / sonnet in api_model_id names.
+#   GOOD: my-corporate-model, op-4.5, thinking_model, model123, gpt-4, etc.
+#   BAD: opus-4-5, sonnet3.7, etc.
+# - For bedrock proxy_type: bedrock_model_id and region are required
+# - For openai proxy_type: openai_api_key, openai_model_id, and openai_base_url are required
+#   (openai_base_url defaults to "https://api.openai.com/v1" if not specified)
