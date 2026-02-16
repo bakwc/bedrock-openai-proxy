@@ -6,6 +6,7 @@ import uuid
 from typing import Any, AsyncGenerator
 
 import boto3
+from botocore.config import Config
 
 from backends.base import Backend
 from config import TargetConfig
@@ -276,7 +277,8 @@ def convert_to_openai_chunk(bedrock_chunk: dict[str, Any], model: str, chunk_id:
 class BedrockBackend(Backend):
     def __init__(self, target: TargetConfig):
         self.target = target
-        self.bedrock_client = boto3.client("bedrock-runtime", region_name=target.region)
+        self.config = Config(read_timeout=300)
+        self.bedrock_client = boto3.client("bedrock-runtime", region_name=target.region, config=self.config)
         self.bedrock_management_client = boto3.client("bedrock", region_name=target.region)
     
     def update_credentials(self, credentials: AwsCredentials):
@@ -289,7 +291,7 @@ class BedrockBackend(Backend):
             session_kwargs["aws_session_token"] = credentials.SessionToken
         
         session = boto3.Session(**session_kwargs)
-        self.bedrock_client = session.client("bedrock-runtime")
+        self.bedrock_client = session.client("bedrock-runtime", config=self.config)
         self.bedrock_management_client = session.client("bedrock")
         
         logger.info(f"Updated AWS credentials for {self.target.api_model_id}, AccessKeyId={credentials.AccessKeyId[:8]}...")
@@ -351,9 +353,14 @@ class BedrockBackend(Backend):
 
         queue: asyncio.Queue = asyncio.Queue()
         loop = asyncio.get_event_loop()
-        asyncio.get_event_loop().run_in_executor(None, stream_reader, queue, loop)
+        future = asyncio.get_event_loop().run_in_executor(None, stream_reader, queue, loop)
 
         while True:
+            if future.done() and not future.cancelled():
+                exc = future.exception()
+                if exc:
+                    logger.error(f"[{request_id}] Stream reader error: {exc}")
+                    raise exc
             event = await queue.get()
             if event is None:
                 break
